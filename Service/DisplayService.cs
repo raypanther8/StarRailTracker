@@ -45,17 +45,58 @@ namespace StarRailTracker.Service
 
         static public List<GachaLog> InputFromJson()//取得來自Json的紀錄
         {
+            List<GachaLog> gachaLogs = [];
             string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+            string rootDir = Path.Combine(baseDir, "Warp History");
 
             Console.WriteLine("====== 輸入Json檔案 ======");
             Console.WriteLine("請先將檔案放置於Warp History資料夾中");
             Console.WriteLine("請輸入檔案相對路徑(須為Json檔案)");
             Console.WriteLine("範例：若在Warp History/A資料夾/B資料夾/example.json，請輸入：A資料夾/B資料夾/example");
+            Console.WriteLine("資料夾範例(需加上/)：A資料夾/B資料夾/");
             Console.WriteLine("請輸入檔案位置：");
             //string filePath = @$"Warp History/{Console.ReadLine()}.json";
-            string filePath = Path.Combine(baseDir, "Warp History", $"{Console.ReadLine()}.json");
+            
+            string rawInput = (Console.ReadLine() ?? string.Empty).Trim();
 
-            List<GachaLog> gachaLogs =  GachaHistoryService.GetGachaHistoryFromJson(filePath);//已將檔案路徑不存在的情況處理在其中
+            if (rawInput.EndsWith('/') || rawInput.EndsWith('\\'))
+            {
+                string folderRelPath = rawInput.Trim('/', '\\');
+                string targetFolder = Path.Combine(rootDir, folderRelPath);
+
+                if (string.IsNullOrWhiteSpace(folderRelPath) || !Directory.Exists(targetFolder))
+                {
+                    Console.WriteLine($"找不到資料夾：{rawInput}");
+                }
+                else
+                {
+                    string[] jsonFiles = Directory.GetFiles(targetFolder, "*.json", SearchOption.AllDirectories);
+
+                    if (jsonFiles.Length == 0)
+                    {
+                        Console.WriteLine($"資料夾「{rawInput}」中找不到任何 .json 檔案。");
+                    }
+                    else
+                    {
+                        foreach (string file in jsonFiles)
+                        {
+                            List<GachaLog> logs = GachaHistoryService.GetGachaHistoryFromJson(file);
+                            if (logs != null && logs.Count > 0)
+                            {
+                                gachaLogs.AddRange(logs);
+                            }
+                        }
+                        Console.WriteLine($"已從資料夾「{rawInput}」匯入 {jsonFiles.Length} 個檔案，共 {gachaLogs.Count} 筆紀錄。");
+                    }
+                }
+            }
+            else
+            {
+                // 未以 / 或 \ 結尾，視為單一 JSON 檔案處理
+                string fileRelPath = rawInput;
+                string filePath = Path.Combine(rootDir, $"{fileRelPath}.json");
+                gachaLogs = GachaHistoryService.GetGachaHistoryFromJson(filePath);
+            }
 
             return gachaLogs;
         }
