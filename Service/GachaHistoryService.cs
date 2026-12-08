@@ -31,7 +31,7 @@ namespace StarRailTracker.Service
                 const int pageSize = 100;//每頁筆數
                                          //Fate卡池找不到資料尚未支援
                 //抽卡類型：常駐、新手、限定角色、限定光錐、Fate角色、Fate光錐
-                int[] gachaTypes = [1, 2, 11, 12, 21, 22];
+                List<int> gachaTypes = Contents.GachaTypes.Keys.ToList();
                 string endId;//結束id
                 UriBuilder builder = new(url);
                 var queryParams = HttpUtility.ParseQueryString(builder.Query);
@@ -87,25 +87,33 @@ namespace StarRailTracker.Service
         }
         static public List<GachaLog> GetGachaHistoryFromJson(string filePath)
         {
-            if (File.Exists(filePath))
+            try
             {
-                string jsonString = File.ReadAllText(filePath);
-                var dejsonOptions = new System.Text.Json.JsonSerializerOptions
+                if (File.Exists(filePath))
                 {
-                    PropertyNameCaseInsensitive = true, // 忽略大小寫
-                    NumberHandling = JsonNumberHandling.AllowReadingFromString,// 允許將JSON string轉換成int/bool
-                    TypeInfoResolver = AppJsonContext.Default
-                };
+                    string jsonString = File.ReadAllText(filePath);
+                    var dejsonOptions = new System.Text.Json.JsonSerializerOptions
+                    {
+                        PropertyNameCaseInsensitive = true, // 忽略大小寫
+                        NumberHandling = JsonNumberHandling.AllowReadingFromString,// 允許將JSON string轉換成int/bool
+                        TypeInfoResolver = AppJsonContext.Default
+                    };
 
-                List<GachaLog> gachaLogs = System.Text.Json.JsonSerializer.Deserialize<List<GachaLog>>(jsonString, dejsonOptions);
+                    List<GachaLog> gachaLogs = System.Text.Json.JsonSerializer.Deserialize<List<GachaLog>>(jsonString, dejsonOptions);
 
-                Console.WriteLine($"成功讀取！");
-                return gachaLogs;
+                    Console.WriteLine($"成功讀取！");
+                    return gachaLogs;
+                }
+                else
+                {
+                    Console.WriteLine($"檔案不存在: {filePath}");
+                    Console.WriteLine("請確認檔案路徑是否正確(放在Warp History資料夾中)，或先使用程式抓取抽卡紀錄並輸出為JSON檔案。");
+                    return new List<GachaLog>();
+                }
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine($"檔案不存在: {filePath}");
-                Console.WriteLine("請確認檔案路徑是否正確(放在Warp History資料夾中)，或先使用程式抓取抽卡紀錄並輸出為JSON檔案。");
+                Console.WriteLine($"讀取JSON檔案時發生錯誤: {ex.Message}");
                 return new List<GachaLog>();
             }
         }

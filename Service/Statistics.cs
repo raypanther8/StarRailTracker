@@ -67,7 +67,7 @@ namespace StarRailTracker.Service
                 totalStatistics.Add(new StatisticDataList
                 {
                     GachaType = gachaType,
-                    Data = statisticsForGachaType.OrderBy(x => x.Id.Length).ThenBy(x => x.Id).ThenBy(x => x.Rank).ToList()
+                    Data = statisticsForGachaType.OrderBy(x => x.Id.Length).ThenBy(x => x.Id).ToList()
                 });
                 statisticsForGachaType = new();
             }
